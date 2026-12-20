@@ -1,0 +1,724 @@
+[diia-demo-online (5).html](https://github.com/user-attachments/files/36610422/diia-demo-online.5.html)
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дія — Демо Онлайн Портал</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background: linear-gradient(135deg, #e2eef8 0%, #f4f7fb 100%); color: #111; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 16px; }
+  .app-container { width: 100%; max-width: 460px; background: #fff; border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.08); overflow: hidden; min-height: 88vh; display: flex; flex-direction: column; position: relative; }
+  
+  /* Header */
+  .header { padding: 20px 24px 12px; display: flex; justify-content: space-between; align-items: center; background: #fff; border-bottom: 1px solid #f0f2f5; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -0.5px; }
+  .logo-badge { background: #111; color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 16px; }
+  .status-pill { font-size: 11px; padding: 4px 10px; border-radius: 20px; background: #eef2f6; color: #555; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+  .status-dot.online { background: #10b981; }
+
+  /* Screens */
+  .screen { display: none; padding: 20px 24px 90px; flex: 1; flex-direction: column; gap: 16px; overflow-y: auto; }
+  .screen.active { display: flex; }
+
+  /* Auth */
+  .auth-box { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .auth-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+  .auth-sub { font-size: 14px; color: #64748b; margin-bottom: 8px; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-group label { font-size: 12px; font-weight: 600; color: #475569; }
+  input, select, textarea { width: 100%; padding: 12px 14px; border: 1.5px solid #e2e8f0; border-radius: 14px; font-size: 15px; outline: none; transition: border-color 0.2s; background: #f8fafc; }
+  input:focus, select:focus, textarea:focus { border-color: #111; background: #fff; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 16px; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #111; color: #fff; }
+  .btn-secondary { background: #f1f5f9; color: #111; }
+  .btn-danger { background: #fee2e2; color: #dc2626; }
+  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; width: auto; }
+
+  /* Document Cards */
+  .doc-card { border-radius: 22px; padding: 20px; position: relative; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); transition: transform 0.2s; }
+  .doc-passport { background: linear-gradient(135deg, #d8ecfa 0%, #eaf4fc 100%); border: 1px solid #cce3f5; }
+  .doc-tech { background: linear-gradient(135deg, #e3f5e8 0%, #f1fbf4 100%); border: 1px solid #cdebd5; }
+  .doc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .doc-title { font-size: 18px; font-weight: 700; color: #0f172a; }
+  .doc-badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.75); color: #0f172a; }
+  .doc-body { display: flex; gap: 16px; align-items: center; }
+  .doc-photo { width: 86px; height: 110px; border-radius: 14px; background: #cbd5e1; object-fit: cover; flex-shrink: 0; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #475569; text-align: center; overflow: hidden; }
+  .doc-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .doc-fields { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .field-item { display: flex; flex-direction: column; }
+  .field-label { font-size: 11px; color: #64748b; }
+  .field-val { font-size: 14px; font-weight: 600; color: #0f172a; }
+  .doc-footer { margin-top: 16px; padding-top: 12px; border-top: 1px dashed rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #475569; }
+  .qr-stub { width: 42px; height: 42px; background: #fff; border-radius: 8px; padding: 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+  .qr-cell { background: #111; border-radius: 1px; }
+
+  /* Admin & Settings Sections */
+  .card-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .section-title { font-size: 16px; font-weight: 700; color: #0f172a; }
+  .user-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; }
+  .user-info { display: flex; flex-direction: column; gap: 2px; }
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-meta { font-size: 12px; color: #64748b; }
+
+  /* Bottom Navigation */
+  .nav-bar { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-top: 1px solid #e2e8f0; display: none; justify-content: space-around; padding: 10px 8px 14px; }
+  .nav-bar.visible { display: flex; }
+  .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #64748b; cursor: pointer; padding: 4px 10px; border-radius: 12px; }
+  .nav-btn.active { color: #111; background: #f1f5f9; }
+  .nav-icon { font-size: 18px; }
+
+  /* Toast */
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 18px; border-radius: 14px; font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 999; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">Повідомлення</div>
+
+<div class="app-container">
+  <div class="header">
+    <div class="logo">
+      <span class="logo-badge">Дія</span>
+      <span>Демо</span>
+    </div>
+    <div class="status-pill" id="syncStatus">
+      <span class="status-dot" id="syncDot"></span>
+      <span id="syncText">Локальний режим</span>
+    </div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div class="screen active" id="screen-login">
+    <div class="auth-box">
+      <div>
+        <div class="auth-title">Вхід у кабінет</div>
+        <div class="auth-sub">Увійдіть або створіть демо-профіль громадянина</div>
+      </div>
+
+      <div class="input-group">
+        <label>Логін</label>
+        <input type="text" id="loginUser" placeholder="Введіть логін" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>Пароль</label>
+        <input type="password" id="loginPass" placeholder="Введіть пароль" autocomplete="current-password">
+      </div>
+
+      <button class="btn btn-primary" onclick="handleLogin()">Увійти</button>
+      <button class="btn btn-secondary" onclick="showRegister()">Зареєструвати новий акаунт</button>
+    </div>
+  </div>
+
+  <!-- REGISTER SCREEN -->
+  <div class="screen" id="screen-register">
+    <div class="auth-box">
+      <div>
+        <div class="auth-title">Реєстрація</div>
+        <div class="auth-sub">Заповніть дані для створення демо-документів</div>
+      </div>
+
+      <div class="input-group">
+        <label>Логін</label>
+        <input type="text" id="regUser" placeholder="Придумайте логін">
+      </div>
+      <div class="input-group">
+        <label>Пароль</label>
+        <input type="password" id="regPass" placeholder="Придумайте пароль">
+      </div>
+      <div class="input-group">
+        <label>ПІБ (Прізвище Ім'я По батькові)</label>
+        <input type="text" id="regFullName" placeholder="Шевченко Тарас Григорович">
+      </div>
+      <div class="input-group">
+        <label>Дата народження</label>
+        <input type="date" id="regDob" value="1995-05-15">
+      </div>
+
+      <button class="btn btn-primary" onclick="handleRegister()">Створити акаунт</button>
+      <button class="btn btn-secondary" onclick="switchScreen('screen-login')">Назад до входу</button>
+    </div>
+  </div>
+
+  <!-- DOCUMENTS SCREEN -->
+  <div class="screen" id="screen-docs">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="section-title">Мої документи</div>
+      <span style="font-size:12px; color:#64748b;" id="currentUserTag"></span>
+    </div>
+
+    <!-- Passport Card -->
+    <div class="doc-card doc-passport">
+      <div class="doc-header">
+        <div class="doc-title">Паспорт громадянина</div>
+        <div class="doc-badge">ID-картка</div>
+      </div>
+      <div class="doc-body">
+        <div class="doc-photo" id="docPhotoPreview">Фото</div>
+        <div class="doc-fields">
+          <div class="field-item">
+            <span class="field-label">ПІБ</span>
+            <span class="field-val" id="docFullName">—</span>
+          </div>
+          <div class="field-item">
+            <span class="field-label">Дата народження</span>
+            <span class="field-val" id="docDob">—</span>
+          </div>
+          <div class="field-item">
+            <span class="field-label">Номер запису (УНЗР)</span>
+            <span class="field-val" id="docUnzr">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-footer">
+        <div>
+          <div style="font-weight:600; color:#0f172a;">РНОКПП: <span id="docRnokpp">—</span></div>
+          <div>Дійсний до: 01.01.2035</div>
+        </div>
+        <div class="qr-stub" title="Демо QR-код">
+          <div class="qr-cell"></div><div></div><div class="qr-cell"></div>
+          <div></div><div class="qr-cell"></div><div></div>
+          <div class="qr-cell"></div><div></div><div class="qr-cell"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vehicle Registration Card -->
+    <div class="doc-card doc-tech">
+      <div class="doc-header">
+        <div class="doc-title">Свідоцтво про реєстрацію ТЗ</div>
+        <div class="doc-badge">Техпаспорт</div>
+      </div>
+      <div class="doc-body">
+        <div class="doc-fields">
+          <div class="field-item">
+            <span class="field-label">Марка та модель</span>
+            <span class="field-val" id="docCarModel">Не вказано</span>
+          </div>
+          <div class="field-item">
+            <span class="field-label">Номерний знак</span>
+            <span class="field-val" id="docCarPlate">—</span>
+          </div>
+          <div class="field-item">
+            <span class="field-label">VIN-код / Рік випуску</span>
+            <span class="field-val" id="docCarVin">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-footer">
+        <span>Власник: <strong id="docCarOwner">—</strong></span>
+        <span>Категорія: <strong>B</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE & PHOTO UPLOAD SCREEN -->
+  <div class="screen" id="screen-profile">
+    <div class="section-title">Редагування даних та фото</div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Фото на документи</div>
+      <div style="display:flex; gap:14px; align-items:center;">
+        <div class="doc-photo" id="profilePhotoPreview" style="width:70px; height:90px;">Немає</div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <input type="file" id="photoInput" accept="image/*" style="padding:8px; font-size:12px;">
+          <button class="btn btn-secondary btn-sm" onclick="clearUserPhoto()">Видалити фото</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Персональні дані</div>
+      <div class="input-group">
+        <label>ПІБ</label>
+        <input type="text" id="editFullName">
+      </div>
+      <div class="input-group">
+        <label>Дата народження</label>
+        <input type="date" id="editDob">
+      </div>
+      <div class="input-group">
+        <label>РНОКПП (ІПН)</label>
+        <input type="text" id="editRnokpp" maxlength="10">
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Транспортний засіб</div>
+      <div class="input-group">
+        <label>Марка та модель авто</label>
+        <input type="text" id="editCarModel" placeholder="Наприклад: Volkswagen Passat">
+      </div>
+      <div class="input-group">
+        <label>Державний номер</label>
+        <input type="text" id="editCarPlate" placeholder="АЕ 1234 КХ">
+      </div>
+      <div class="input-group">
+        <label>VIN та рік випуску</label>
+        <input type="text" id="editCarVin" placeholder="WVWZZZ3CZ... • 2019">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveProfileChanges()">Зберегти зміни</button>
+  </div>
+
+  <!-- ADMIN PANEL SCREEN -->
+  <div class="screen" id="screen-admin">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="section-title">Панель адміністратора</div>
+      <span class="doc-badge" style="background:#fef3c7; color:#b45309;">ADMIN</span>
+    </div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Зареєстровані користувачі</div>
+      <div id="adminUsersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+
+    <div class="card-box" id="adminEditBox" style="display:none;">
+      <div class="section-title" style="font-size:14px;">Редагувати користувача: <span id="adminTargetUser"></span></div>
+      <div class="input-group">
+        <label>ПІБ</label>
+        <input type="text" id="admFullName">
+      </div>
+      <div class="input-group">
+        <label>РНОКПП</label>
+        <input type="text" id="admRnokpp">
+      </div>
+      <div class="input-group">
+        <label>Авто (Марка та модель)</label>
+        <input type="text" id="admCarModel">
+      </div>
+      <div class="input-group">
+        <label>Номерний знак</label>
+        <input type="text" id="admCarPlate">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="saveAdminUserEdit()">Зберегти</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeAdminEdit()">Скасувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & FIREBASE SYNC SCREEN -->
+  <div class="screen" id="screen-settings">
+    <div class="section-title">Налаштування та синхронізація</div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Firebase Realtime Database</div>
+      <p style="font-size:12px; color:#64748b; line-height:1.4;">
+        Вкажіть URL вашої бази Firebase для хмарної синхронізації профілів між пристроями. Якщо поле порожнє, дані зберігаються локально у браузері.
+      </p>
+      <div class="input-group">
+        <label>Firebase Database URL</label>
+        <input type="url" id="fbUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="saveFirebaseConfig()">Підключити</button>
+        <button class="btn btn-secondary btn-sm" onclick="syncFromFirebase()">Синхронізувати зараз</button>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="section-title" style="font-size:14px;">Керування сесією</div>
+      <button class="btn btn-danger" onclick="logout()">Вийти з акаунту</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="nav-bar" id="bottomNav">
+    <button class="nav-btn active" data-target="screen-docs" onclick="navTo(this)">
+      <span class="nav-icon">🪪</span>
+      <span>Документи</span>
+    </button>
+    <button class="nav-btn" data-target="screen-profile" onclick="navTo(this)">
+      <span class="nav-icon">✏️</span>
+      <span>Профіль</span>
+    </button>
+    <button class="nav-btn" id="navAdminBtn" data-target="screen-admin" onclick="navTo(this)" style="display:none;">
+      <span class="nav-icon">🛡️</span>
+      <span>Адмін</span>
+    </button>
+    <button class="nav-btn" data-target="screen-settings" onclick="navTo(this)">
+      <span class="nav-icon">⚙️</span>
+      <span>Налаштування</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'diia_demo_users_v2';
+  const FB_CONFIG_KEY = 'diia_demo_fb_url';
+  const SESSION_KEY = 'diia_demo_session';
+
+  let usersDB = {};
+  let currentUser = null;
+  let adminEditingLogin = null;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function generateDigits(len) {
+    let res = '';
+    for (let i = 0; i < len; i++) res += Math.floor(Math.random() * 10);
+    return res;
+  }
+
+  function initDefaultData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      usersDB = JSON.parse(saved);
+    }
+    if (!usersDB['moiseenkoeldar2']) {
+      usersDB['moiseenkoeldar2'] = {
+        login: 'moiseenkoeldar2',
+        pass: 'admin',
+        role: 'admin',
+        fullName: 'Моісеєнко Ельдар',
+        dob: '2000-01-01',
+        rnokpp: '3652418901',
+        unzr: '20000101-00412',
+        photo: '',
+        carModel: 'Audi A6',
+        carPlate: 'АЕ 7777 ІІ',
+        carVin: 'WAUZZZ4G8DN012345 • 2018'
+      };
+      saveLocalDB();
+    }
+  }
+
+  function saveLocalDB() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(usersDB));
+    pushToFirebase();
+  }
+
+  function getFirebaseUrl() {
+    return (localStorage.getItem(FB_CONFIG_KEY) || '').trim().replace(/\/$/, '');
+  }
+
+  function updateSyncIndicator() {
+    const url = getFirebaseUrl();
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncText');
+    if (url) {
+      dot.classList.add('online');
+      txt.textContent = 'Firebase підключено';
+    } else {
+      dot.classList.remove('online');
+      txt.textContent = 'Локальний режим';
+    }
+  }
+
+  async function pushToFirebase() {
+    const url = getFirebaseUrl();
+    if (!url) return;
+    try {
+      await fetch(`${url}/diia_users.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(usersDB)
+      });
+    } catch (e) {
+      console.warn('Firebase push error:', e);
+    }
+  }
+
+  async function syncFromFirebase(silent = false) {
+    const url = getFirebaseUrl();
+    if (!url) {
+      if (!silent) showToast('Вкажіть URL бази Firebase');
+      return;
+    }
+    try {
+      const resp = await fetch(`${url}/diia_users.json`);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const remoteData = await resp.json();
+      if (remoteData && typeof remoteData === 'object') {
+        usersDB = { ...usersDB, ...remoteData };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(usersDB));
+        if (currentUser && usersDB[currentUser.login]) {
+          currentUser = usersDB[currentUser.login];
+          renderCurrentUser();
+        }
+        renderAdminList();
+        if (!silent) showToast('Дані синхронізовано з Firebase');
+      } else {
+        await pushToFirebase();
+        if (!silent) showToast('Локальну базу вивантажено у Firebase');
+      }
+    } catch (e) {
+      if (!silent) showToast('Помилка підключення до Firebase');
+    }
+  }
+
+  function saveFirebaseConfig() {
+    const val = document.getElementById('fbUrlInput').value.trim();
+    localStorage.setItem(FB_CONFIG_KEY, val);
+    updateSyncIndicator();
+    if (val) {
+      syncFromFirebase();
+    } else {
+      showToast('Увімкнено локальний режим');
+    }
+  }
+
+  function switchScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+  }
+
+  function navTo(btn) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    switchScreen(btn.dataset.target);
+    if (btn.dataset.target === 'screen-admin') renderAdminList();
+  }
+
+  function showRegister() {
+    switchScreen('screen-register');
+  }
+
+  function handleRegister() {
+    const login = document.getElementById('regUser').value.trim();
+    const pass = document.getElementById('regPass').value.trim();
+    const fullName = document.getElementById('regFullName').value.trim();
+    const dob = document.getElementById('regDob').value;
+
+    if (!login || !pass || !fullName) {
+      showToast('Заповніть усі обов’язкові поля');
+      return;
+    }
+    if (usersDB[login]) {
+      showToast('Цей логін уже зайнятий');
+      return;
+    }
+
+    const cleanDob = (dob || '2000-01-01').replace(/-/g, '');
+    usersDB[login] = {
+      login,
+      pass,
+      role: 'user',
+      fullName,
+      dob: dob || '2000-01-01',
+      rnokpp: generateDigits(10),
+      unzr: `${cleanDob}-${generateDigits(5)}`,
+      photo: '',
+      carModel: 'Не зареєстровано',
+      carPlate: '—',
+      carVin: '—'
+    };
+
+    saveLocalDB();
+    showToast('Акаунт створено!');
+    loginSuccess(usersDB[login]);
+  }
+
+  function handleLogin() {
+    const login = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value.trim();
+
+    const user = usersDB[login];
+    if (!user || user.pass !== pass) {
+      showToast('Невірний логін або пароль');
+      return;
+    }
+    loginSuccess(user);
+  }
+
+  function loginSuccess(user) {
+    currentUser = user;
+    localStorage.setItem(SESSION_KEY, user.login);
+    document.getElementById('bottomNav').classList.add('visible');
+    document.getElementById('navAdminBtn').style.display = user.role === 'admin' ? 'flex' : 'none';
+    renderCurrentUser();
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.nav-btn[data-target="screen-docs"]').classList.add('active');
+    switchScreen('screen-docs');
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem(SESSION_KEY);
+    document.getElementById('bottomNav').classList.remove('visible');
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    switchScreen('screen-login');
+    showToast('Ви вийшли з системи');
+  }
+
+  function formatDateUA(isoDate) {
+    if (!isoDate || !isoDate.includes('-')) return isoDate || '—';
+    const [y, m, d] = isoDate.split('-');
+    return `${d}.${m}.${y}`;
+  }
+
+  function renderCurrentUser() {
+    if (!currentUser) return;
+    document.getElementById('currentUserTag').textContent = `@${currentUser.login}`;
+    document.getElementById('docFullName').textContent = currentUser.fullName;
+    document.getElementById('docDob').textContent = formatDateUA(currentUser.dob);
+    document.getElementById('docUnzr').textContent = currentUser.unzr;
+    document.getElementById('docRnokpp').textContent = currentUser.rnokpp;
+
+    document.getElementById('docCarModel').textContent = currentUser.carModel || 'Не вказано';
+    document.getElementById('docCarPlate').textContent = currentUser.carPlate || '—';
+    document.getElementById('docCarVin').textContent = currentUser.carVin || '—';
+    document.getElementById('docCarOwner').textContent = currentUser.fullName;
+
+    const docPhotoEl = document.getElementById('docPhotoPreview');
+    const profPhotoEl = document.getElementById('profilePhotoPreview');
+    if (currentUser.photo) {
+      docPhotoEl.innerHTML = `<img src="${currentUser.photo}" alt="Фото">`;
+      profPhotoEl.innerHTML = `<img src="${currentUser.photo}" alt="Фото">`;
+    } else {
+      docPhotoEl.textContent = 'Фото';
+      profPhotoEl.textContent = 'Немає';
+    }
+
+    document.getElementById('editFullName').value = currentUser.fullName;
+    document.getElementById('editDob').value = currentUser.dob;
+    document.getElementById('editRnokpp').value = currentUser.rnokpp;
+    document.getElementById('editCarModel').value = currentUser.carModel === 'Не зареєстровано' ? '' : currentUser.carModel;
+    document.getElementById('editCarPlate').value = currentUser.carPlate === '—' ? '' : currentUser.carPlate;
+    document.getElementById('editCarVin').value = currentUser.carVin === '—' ? '' : currentUser.carVin;
+  }
+
+  // Photo Upload with automatic canvas resize so localStorage / Firebase stays fast
+  document.getElementById('photoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file || !currentUser) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxW = 300;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        currentUser.photo = canvas.toDataURL('image/jpeg', 0.82);
+        usersDB[currentUser.login] = currentUser;
+        saveLocalDB();
+        renderCurrentUser();
+        showToast('Фото оновлено');
+      };
+      img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function clearUserPhoto() {
+    if (!currentUser) return;
+    currentUser.photo = '';
+    usersDB[currentUser.login] = currentUser;
+    saveLocalDB();
+    renderCurrentUser();
+    showToast('Фото видалено');
+  }
+
+  function saveProfileChanges() {
+    if (!currentUser) return;
+    currentUser.fullName = document.getElementById('editFullName').value.trim() || currentUser.fullName;
+    currentUser.dob = document.getElementById('editDob').value || currentUser.dob;
+    currentUser.rnokpp = document.getElementById('editRnokpp').value.trim() || currentUser.rnokpp;
+    currentUser.carModel = document.getElementById('editCarModel').value.trim() || 'Не зареєстровано';
+    currentUser.carPlate = document.getElementById('editCarPlate').value.trim() || '—';
+    currentUser.carVin = document.getElementById('editCarVin').value.trim() || '—';
+
+    usersDB[currentUser.login] = currentUser;
+    saveLocalDB();
+    renderCurrentUser();
+    showToast('Зміни збережено');
+  }
+
+  // Admin Panel Functions
+  function renderAdminList() {
+    const container = document.getElementById('adminUsersList');
+    container.innerHTML = '';
+    Object.values(usersDB).forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'user-row';
+      row.innerHTML = `
+        <div class="user-info">
+          <span class="user-name">${u.fullName} <span style="color:#64748b; font-weight:400;">(@${u.login})</span></span>
+          <span class="user-meta">РНОКПП: ${u.rnokpp} • Авто: ${u.carPlate}</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="openAdminEdit('${u.login}')">Змінити</button>
+          ${u.login !== 'moiseenkoeldar2' ? `<button class="btn btn-danger btn-sm" onclick="deleteUserAdmin('${u.login}')">✕</button>` : ''}
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function openAdminEdit(login) {
+    const u = usersDB[login];
+    if (!u) return;
+    adminEditingLogin = login;
+    document.getElementById('adminTargetUser').textContent = `@${login}`;
+    document.getElementById('admFullName').value = u.fullName;
+    document.getElementById('admRnokpp').value = u.rnokpp;
+    document.getElementById('admCarModel').value = u.carModel === 'Не зареєстровано' ? '' : u.carModel;
+    document.getElementById('admCarPlate').value = u.carPlate === '—' ? '' : u.carPlate;
+    document.getElementById('adminEditBox').style.display = 'flex';
+  }
+
+  function closeAdminEdit() {
+    adminEditingLogin = null;
+    document.getElementById('adminEditBox').style.display = 'none';
+  }
+
+  function saveAdminUserEdit() {
+    if (!adminEditingLogin || !usersDB[adminEditingLogin]) return;
+    const u = usersDB[adminEditingLogin];
+    u.fullName = document.getElementById('admFullName').value.trim() || u.fullName;
+    u.rnokpp = document.getElementById('admRnokpp').value.trim() || u.rnokpp;
+    u.carModel = document.getElementById('admCarModel').value.trim() || 'Не зареєстровано';
+    u.carPlate = document.getElementById('admCarPlate').value.trim() || '—';
+
+    saveLocalDB();
+    if (currentUser && currentUser.login === u.login) {
+      currentUser = u;
+      renderCurrentUser();
+    }
+    renderAdminList();
+    closeAdminEdit();
+    showToast('Дані користувача оновлено');
+  }
+
+  function deleteUserAdmin(login) {
+    if (!usersDB[login] || login === 'moiseenkoeldar2') return;
+    delete usersDB[login];
+    saveLocalDB();
+    renderAdminList();
+    showToast('Користувача видалено');
+  }
+
+  // Initialization
+  window.addEventListener('DOMContentLoaded', async () => {
+    initDefaultData();
+    document.getElementById('fbUrlInput').value = getFirebaseUrl();
+    updateSyncIndicator();
+
+    if (getFirebaseUrl()) {
+      await syncFromFirebase(true);
+    }
+
+    const savedSession = localStorage.getItem(SESSION_KEY);
+    if (savedSession && usersDB[savedSession]) {
+      loginSuccess(usersDB[savedSession]);
+    }
+  });
+</script>
+</body>
+</html>
